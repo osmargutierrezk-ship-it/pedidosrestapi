@@ -1,0 +1,1305 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kitchen Display — Pedidos</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Syne:wght@700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    /* ─────────────────────────────────────────────
+       VARIABLES — tema claro (defecto)
+    ───────────────────────────────────────────── */
+    :root {
+      --bg:          #f5f4f0;
+      --bg2:         #eceae3;
+      --surface:     #ffffff;
+      --surface2:    #f9f8f5;
+      --border:      rgba(0,0,0,0.08);
+      --text-primary:#111110;
+      --text-secondary:#6b6b66;
+      --text-muted:  #a3a39a;
+      --accent:      #1a1a18;
+      --success:     #2d6a4f;
+      --success-bg:  #d8f3dc;
+      --danger:      #c1121f;
+      --danger-bg:   #ffe0e3;
+      --warn:        #b05d0a;
+      --warn-bg:     #fff0d6;
+      --online:      #40c057;
+      --card-sm:     140px;
+      --card-md:     180px;
+      --card-lg:     220px;
+      --card-size:   var(--card-md);
+      --font-display:'Syne', sans-serif;
+      --font-mono:   'DM Mono', monospace;
+      --font-body:   'Inter', sans-serif;
+      --transition:  .35s cubic-bezier(.4,0,.2,1);
+      --radius:      16px;
+      --shadow:      0 2px 20px rgba(0,0,0,.06);
+      --shadow-card: 0 4px 24px rgba(0,0,0,.09);
+    }
+
+    /* Tema oscuro */
+    body.dark {
+      --bg:          #111110;
+      --bg2:         #1a1a18;
+      --surface:     #1f1f1d;
+      --surface2:    #262624;
+      --border:      rgba(255,255,255,0.07);
+      --text-primary:#f0efe8;
+      --text-secondary:#888882;
+      --text-muted:  #555550;
+      --accent:      #f0efe8;
+      --success:     #52b788;
+      --success-bg:  #1a3326;
+      --danger:      #e63946;
+      --danger-bg:   #3a1017;
+      --warn:        #e9a13a;
+      --warn-bg:     #3a2a0a;
+      --shadow:      0 2px 20px rgba(0,0,0,.4);
+      --shadow-card: 0 4px 24px rgba(0,0,0,.5);
+    }
+
+    /* ─────────────────────────────────────────────
+       RESET & BASE
+    ───────────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      width: 100%; height: 100%;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--text-primary);
+      font-family: var(--font-body);
+      transition: background var(--transition), color var(--transition);
+      user-select: none;
+    }
+
+    /* ─────────────────────────────────────────────
+       LAYOUT PRINCIPAL
+    ───────────────────────────────────────────── */
+    #app {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    /* Header */
+    #header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px 32px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      box-shadow: var(--shadow);
+      flex-shrink: 0;
+      gap: 16px;
+      z-index: 10;
+    }
+
+    #header-left {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    #logo-wrap img {
+      height: 44px;
+      width: auto;
+      display: block;
+      border-radius: 8px;
+    }
+
+    #logo-placeholder {
+      width: 44px; height: 44px;
+      background: var(--accent);
+      border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+    }
+    #logo-placeholder span {
+      color: var(--bg);
+      font-family: var(--font-display);
+      font-size: 22px;
+      font-weight: 800;
+    }
+
+    #header-title {
+      font-family: var(--font-display);
+      font-size: 22px;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+      color: var(--text-primary);
+      line-height: 1;
+    }
+    #header-subtitle {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 2px;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+    }
+
+    /* Indicadores de estado */
+    #status-bar {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+    }
+
+    .status-pill {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--text-secondary);
+      padding: 6px 12px;
+      background: var(--bg2);
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      transition: all var(--transition);
+    }
+    .status-dot {
+      width: 7px; height: 7px;
+      border-radius: 50%;
+      background: var(--text-muted);
+      transition: background var(--transition);
+      flex-shrink: 0;
+    }
+    .status-dot.online { background: var(--online); box-shadow: 0 0 6px var(--online); }
+    .status-dot.pulse {
+      animation: pulse-dot 2s ease-in-out infinite;
+    }
+    @keyframes pulse-dot {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.3; }
+    }
+
+    #order-count-badge {
+      font-family: var(--font-display);
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    /* Reloj */
+    #clock {
+      font-family: var(--font-mono);
+      font-size: 28px;
+      font-weight: 500;
+      color: var(--text-primary);
+      letter-spacing: -0.5px;
+      flex-shrink: 0;
+    }
+
+    /* ─────────────────────────────────────────────
+       ÁREA DE PEDIDOS
+    ───────────────────────────────────────────── */
+    #orders-container {
+      flex: 1;
+      overflow-y: auto;
+      overflow-x: hidden;
+      padding: 28px 32px;
+      scrollbar-width: thin;
+      scrollbar-color: var(--border) transparent;
+    }
+    #orders-container::-webkit-scrollbar { width: 4px; }
+    #orders-container::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+
+    #orders-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      align-content: flex-start;
+    }
+
+    /* Estado vacío */
+    #empty-state {
+      position: absolute;
+      top: 50%; left: 50%;
+      transform: translate(-50%, -50%);
+      text-align: center;
+      pointer-events: none;
+    }
+    #empty-state .empty-icon {
+      font-size: 64px;
+      opacity: 0.15;
+      display: block;
+      margin-bottom: 16px;
+    }
+    #empty-state p {
+      font-family: var(--font-display);
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--text-muted);
+      letter-spacing: -0.3px;
+    }
+    #empty-state span {
+      font-family: var(--font-body);
+      font-size: 13px;
+      color: var(--text-muted);
+      opacity: 0.6;
+      display: block;
+      margin-top: 4px;
+    }
+
+    /* ─────────────────────────────────────────────
+       TARJETAS DE PEDIDO
+    ───────────────────────────────────────────── */
+    .order-card {
+      width: var(--card-size);
+      min-height: var(--card-size);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px 16px;
+      box-shadow: var(--shadow-card);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      position: relative;
+      overflow: hidden;
+      cursor: default;
+
+      /* Entrada */
+      animation: card-in .45s cubic-bezier(.34,1.56,.64,1) both;
+      transform-origin: center;
+    }
+
+    @keyframes card-in {
+      from { opacity: 0; transform: scale(0.7) translateY(20px); }
+      to   { opacity: 1; transform: scale(1) translateY(0); }
+    }
+
+    /* Barra de progreso de tiempo */
+    .card-timer-bar {
+      position: absolute;
+      bottom: 0; left: 0;
+      height: 3px;
+      background: linear-gradient(90deg, var(--accent), transparent);
+      border-radius: 0 0 0 var(--radius);
+      transition: width 1s linear;
+      opacity: 0.25;
+    }
+
+    /* Urgencia visual (>80% del tiempo) */
+    .order-card.urgent {
+      border-color: var(--warn);
+      animation: card-in .45s cubic-bezier(.34,1.56,.64,1) both,
+                 urgent-pulse 2s ease-in-out infinite;
+    }
+    @keyframes urgent-pulse {
+      0%, 100% { box-shadow: var(--shadow-card); }
+      50% { box-shadow: 0 0 0 3px var(--warn-bg), var(--shadow-card); }
+    }
+
+    .order-card .order-label {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    .order-card .order-number {
+      font-family: var(--font-display);
+      font-size: 52px;
+      font-weight: 800;
+      line-height: 1;
+      letter-spacing: -2px;
+      color: var(--text-primary);
+      transition: color var(--transition);
+    }
+
+    .order-card .order-time {
+      font-family: var(--font-mono);
+      font-size: 14px;
+      color: var(--text-secondary);
+      font-weight: 500;
+    }
+
+    .order-card .order-age {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    /* Nuevo indicador */
+    .order-card .new-badge {
+      position: absolute;
+      top: 10px; right: 10px;
+      background: var(--accent);
+      color: var(--bg);
+      font-family: var(--font-mono);
+      font-size: 9px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      padding: 3px 7px;
+      border-radius: 999px;
+      font-weight: 500;
+      animation: badge-fade 4s ease forwards;
+    }
+    @keyframes badge-fade {
+      0%, 60% { opacity: 1; }
+      100% { opacity: 0; }
+    }
+
+    /* Estados de salida */
+    .order-card.exiting-success {
+      animation: exit-success .6s ease forwards !important;
+    }
+    .order-card.exiting-cancel {
+      animation: exit-cancel .6s ease forwards !important;
+    }
+    .order-card.exiting-timeout {
+      animation: exit-timeout .8s ease forwards !important;
+    }
+
+    @keyframes exit-success {
+      0%   { transform: scale(1); background: var(--surface); border-color: var(--success); }
+      30%  { transform: scale(1.05); background: var(--success-bg); border-color: var(--success); }
+      100% { transform: scale(0.8); opacity: 0; }
+    }
+    @keyframes exit-cancel {
+      0%   { transform: scale(1); background: var(--surface); border-color: var(--danger); }
+      30%  { transform: scale(1.05); background: var(--danger-bg); border-color: var(--danger); }
+      100% { transform: scale(0.8); opacity: 0; }
+    }
+    @keyframes exit-timeout {
+      0%   { opacity: 1; background: var(--surface); }
+      40%  { background: var(--warn-bg); border-color: var(--warn); }
+      100% { opacity: 0; transform: scale(0.9); }
+    }
+
+    /* ─────────────────────────────────────────────
+       NOTIFICACIÓN TOAST
+    ───────────────────────────────────────────── */
+    #toast-container {
+      position: fixed;
+      bottom: 24px; right: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      z-index: 1000;
+      pointer-events: none;
+    }
+
+    .toast {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 18px;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.15);
+      font-family: var(--font-mono);
+      font-size: 13px;
+      color: var(--text-primary);
+      animation: toast-in .3s ease, toast-out .3s ease 2.7s forwards;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      pointer-events: none;
+    }
+    .toast.success { border-left: 3px solid var(--success); }
+    .toast.error   { border-left: 3px solid var(--danger); }
+    .toast.info    { border-left: 3px solid var(--accent); }
+
+    @keyframes toast-in  { from { opacity:0; transform:translateX(30px); } to { opacity:1; transform:translateX(0); } }
+    @keyframes toast-out { from { opacity:1; } to { opacity:0; transform:translateX(30px); } }
+
+    /* ─────────────────────────────────────────────
+       MENÚ ADMIN (oculto)
+    ───────────────────────────────────────────── */
+    #admin-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.55);
+      backdrop-filter: blur(8px);
+      z-index: 500;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      animation: overlay-in .2s ease;
+    }
+    #admin-overlay.visible {
+      display: flex;
+    }
+    @keyframes overlay-in {
+      from { opacity: 0; }
+      to   { opacity: 1; }
+    }
+
+    #admin-panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 32px;
+      width: 480px;
+      max-width: calc(100vw - 32px);
+      max-height: 90vh;
+      overflow-y: auto;
+      box-shadow: 0 32px 80px rgba(0,0,0,0.25);
+      animation: panel-in .3s cubic-bezier(.34,1.56,.64,1);
+    }
+    @keyframes panel-in {
+      from { transform: scale(0.9) translateY(20px); opacity: 0; }
+      to   { transform: scale(1) translateY(0); opacity: 1; }
+    }
+
+    #admin-panel h2 {
+      font-family: var(--font-display);
+      font-size: 24px;
+      font-weight: 800;
+      color: var(--text-primary);
+      margin-bottom: 4px;
+      letter-spacing: -0.5px;
+    }
+    #admin-panel .admin-subtitle {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      margin-bottom: 28px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .admin-section {
+      margin-bottom: 12px;
+    }
+    .admin-section-title {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+      padding-bottom: 6px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .admin-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .admin-row:last-child { border-bottom: none; }
+
+    .admin-row-label {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 14px;
+      color: var(--text-primary);
+      font-weight: 500;
+    }
+    .admin-row-label .icon { font-size: 20px; width: 28px; text-align: center; }
+    .admin-row-desc {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    /* Toggle switch */
+    .toggle {
+      position: relative;
+      width: 44px; height: 24px;
+      cursor: pointer;
+    }
+    .toggle input { opacity: 0; width: 0; height: 0; }
+    .toggle-slider {
+      position: absolute;
+      inset: 0;
+      background: var(--bg2);
+      border-radius: 999px;
+      transition: background var(--transition);
+      border: 1px solid var(--border);
+    }
+    .toggle-slider::before {
+      content: '';
+      position: absolute;
+      width: 18px; height: 18px;
+      left: 2px; top: 2px;
+      background: var(--text-muted);
+      border-radius: 50%;
+      transition: transform var(--transition), background var(--transition);
+    }
+    .toggle input:checked + .toggle-slider { background: var(--accent); border-color: var(--accent); }
+    .toggle input:checked + .toggle-slider::before {
+      transform: translateX(20px);
+      background: var(--bg);
+    }
+
+    /* Botones admin */
+    .btn-admin {
+      padding: 8px 16px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg2);
+      color: var(--text-primary);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      cursor: pointer;
+      transition: all var(--transition);
+      font-weight: 500;
+    }
+    .btn-admin:hover { background: var(--accent); color: var(--bg); border-color: var(--accent); }
+    .btn-admin.danger:hover { background: var(--danger); border-color: var(--danger); }
+
+    /* Input numérico */
+    .input-admin {
+      width: 72px;
+      padding: 7px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg2);
+      color: var(--text-primary);
+      font-family: var(--font-mono);
+      font-size: 14px;
+      text-align: center;
+      outline: none;
+      transition: border-color var(--transition);
+    }
+    .input-admin:focus { border-color: var(--accent); }
+
+    /* Select */
+    .select-admin {
+      padding: 7px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg2);
+      color: var(--text-primary);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      outline: none;
+      cursor: pointer;
+    }
+
+    /* Stats panel */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 4px;
+    }
+    .stat-box {
+      background: var(--bg2);
+      border-radius: 12px;
+      padding: 14px;
+      text-align: center;
+    }
+    .stat-box .stat-val {
+      font-family: var(--font-display);
+      font-size: 28px;
+      font-weight: 800;
+      color: var(--text-primary);
+      line-height: 1;
+    }
+    .stat-box .stat-lbl {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin-top: 4px;
+    }
+
+    /* Servidor status */
+    #server-status-indicator {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 14px;
+      background: var(--bg2);
+      border-radius: 10px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--text-secondary);
+      margin-top: 4px;
+    }
+
+    /* Botón cerrar admin */
+    #admin-close {
+      position: absolute;
+      top: 16px; right: 16px;
+      width: 32px; height: 32px;
+      border-radius: 50%;
+      border: 1px solid var(--border);
+      background: var(--bg2);
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      color: var(--text-secondary);
+      font-size: 18px;
+      transition: all var(--transition);
+    }
+    #admin-close:hover { background: var(--danger); color: white; border-color: var(--danger); }
+
+    /* ─────────────────────────────────────────────
+       INPUT OCULTO PARA ACTIVACIÓN ADMIN
+    ───────────────────────────────────────────── */
+    #secret-input {
+      position: fixed;
+      opacity: 0;
+      pointer-events: none;
+      width: 1px; height: 1px;
+      bottom: 0; right: 0;
+    }
+
+    /* ─────────────────────────────────────────────
+       RECONEXIÓN OVERLAY
+    ───────────────────────────────────────────── */
+    #reconnect-banner {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      background: var(--danger);
+      color: white;
+      font-family: var(--font-mono);
+      font-size: 13px;
+      text-align: center;
+      padding: 10px;
+      z-index: 2000;
+      display: none;
+      letter-spacing: 0.05em;
+    }
+    #reconnect-banner.visible { display: block; }
+
+    /* ─────────────────────────────────────────────
+       SONIDO VISUAL (onda al llegar pedido)
+    ───────────────────────────────────────────── */
+    .ripple-overlay {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 100;
+    }
+    .ripple {
+      position: absolute;
+      top: 50%; left: 50%;
+      width: 10px; height: 10px;
+      border-radius: 50%;
+      transform: translate(-50%, -50%);
+      border: 2px solid var(--accent);
+      opacity: 0.4;
+      animation: ripple-out .8s ease-out forwards;
+    }
+    @keyframes ripple-out {
+      to { transform: translate(-50%, -50%) scale(80); opacity: 0; }
+    }
+
+    /* ─────────────────────────────────────────────
+       RESPONSIVO
+    ───────────────────────────────────────────── */
+    @media (max-width: 600px) {
+      #header { padding: 12px 16px; }
+      #orders-container { padding: 16px; }
+      #clock { font-size: 22px; }
+      .order-card .order-number { font-size: 40px; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- Banner de reconexión -->
+<div id="reconnect-banner">⚠ Conexión perdida — reconectando...</div>
+
+<!-- Ripple overlay para efecto visual de nuevo pedido -->
+<div class="ripple-overlay" id="ripple-overlay"></div>
+
+<!-- Input secreto captura teclas para activar menú admin -->
+<input type="text" id="secret-input" autocomplete="off" />
+
+<!-- APP PRINCIPAL -->
+<div id="app">
+
+  <!-- HEADER -->
+  <header id="header">
+    <div id="header-left">
+      <div id="logo-wrap">
+        <!-- Intentar cargar logo; si falla, mostrar placeholder -->
+        <img
+          src="/logo.png"
+          alt="Logo"
+          onerror="this.style.display='none'; document.getElementById('logo-placeholder').style.display='flex';"
+        />
+        <div id="logo-placeholder" style="display:none;">
+          <span>R</span>
+        </div>
+      </div>
+      <div>
+        <div id="header-title">COCINA</div>
+        <div id="header-subtitle">Panel de pedidos en tiempo real</div>
+      </div>
+    </div>
+
+    <div id="status-bar">
+      <div class="status-pill" id="conn-pill">
+        <div class="status-dot" id="conn-dot"></div>
+        <span id="conn-label">Conectando...</span>
+      </div>
+      <div class="status-pill">
+        <span>🍔</span>
+        <span id="order-count-badge">0</span>
+        <span style="color:var(--text-muted); font-size:11px;">activos</span>
+      </div>
+    </div>
+
+    <div id="clock">--:--</div>
+  </header>
+
+  <!-- PEDIDOS -->
+  <main id="orders-container">
+    <div id="orders-grid"></div>
+
+    <div id="empty-state">
+      <span class="empty-icon">🍽️</span>
+      <p>Sin pedidos activos</p>
+      <span>Los pedidos aparecerán aquí en tiempo real</span>
+    </div>
+  </main>
+</div>
+
+<!-- PANEL ADMIN -->
+<div id="admin-overlay">
+  <div id="admin-panel" style="position:relative;">
+    <button id="admin-close" title="Cerrar">×</button>
+
+    <h2>Panel Admin</h2>
+    <div class="admin-subtitle">
+      <div class="status-dot online pulse"></div>
+      Sistema de gestión
+    </div>
+
+    <!-- Stats -->
+    <div class="admin-section">
+      <div class="admin-section-title">📊 Contador de pedidos</div>
+      <div class="stats-grid">
+        <div class="stat-box">
+          <div class="stat-val" id="stat-recibidos">0</div>
+          <div class="stat-lbl">Recibidos</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-val" id="stat-completados">0</div>
+          <div class="stat-lbl">Completados</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-val" id="stat-cancelados">0</div>
+          <div class="stat-lbl">Cancelados</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-val" id="stat-expirados">0</div>
+          <div class="stat-lbl">Expirados</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Controles -->
+    <div class="admin-section" style="margin-top:20px;">
+      <div class="admin-section-title">⚙️ Controles</div>
+
+      <!-- Modo oscuro -->
+      <div class="admin-row">
+        <div>
+          <div class="admin-row-label"><span class="icon">🌙</span> Modo oscuro</div>
+          <div class="admin-row-desc">Cambia el tema de la pantalla</div>
+        </div>
+        <label class="toggle">
+          <input type="checkbox" id="toggle-dark" />
+          <span class="toggle-slider"></span>
+        </label>
+      </div>
+
+      <!-- Sonido -->
+      <div class="admin-row">
+        <div>
+          <div class="admin-row-label"><span class="icon">🔊</span> Sonido al llegar</div>
+          <div class="admin-row-desc">Beep al recibir pedido nuevo</div>
+        </div>
+        <label class="toggle">
+          <input type="checkbox" id="toggle-sound" checked />
+          <span class="toggle-slider"></span>
+        </label>
+      </div>
+
+      <!-- Tiempo límite -->
+      <div class="admin-row">
+        <div>
+          <div class="admin-row-label"><span class="icon">⏱️</span> Tiempo límite</div>
+          <div class="admin-row-desc">Minutos antes de expirar</div>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <input type="number" class="input-admin" id="input-tiempo" min="1" max="1440" value="30" />
+          <button class="btn-admin" id="btn-set-tiempo">OK</button>
+        </div>
+      </div>
+
+      <!-- Tamaño tarjetas -->
+      <div class="admin-row">
+        <div>
+          <div class="admin-row-label"><span class="icon">🎨</span> Tamaño de tarjetas</div>
+          <div class="admin-row-desc">Ajusta el tamaño visual</div>
+        </div>
+        <select class="select-admin" id="select-card-size">
+          <option value="sm">Pequeño</option>
+          <option value="md" selected>Mediano</option>
+          <option value="lg">Grande</option>
+        </select>
+      </div>
+
+      <!-- Reset -->
+      <div class="admin-row">
+        <div>
+          <div class="admin-row-label"><span class="icon">🔄</span> Resetear pedidos</div>
+          <div class="admin-row-desc">Elimina todos los pedidos activos</div>
+        </div>
+        <button class="btn-admin danger" id="btn-reset">Reset</button>
+      </div>
+    </div>
+
+    <!-- Estado servidor -->
+    <div class="admin-section" style="margin-top:20px;">
+      <div class="admin-section-title">📡 Estado del servidor</div>
+      <div id="server-status-indicator">
+        <div class="status-dot online pulse"></div>
+        <span id="server-info-text">Cargando...</span>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- Socket.io client -->
+<script src="/socket.io/socket.io.js"></script>
+<script>
+/* ═══════════════════════════════════════════════════════
+   CLIENT — Kitchen Display System
+   ═══════════════════════════════════════════════════════ */
+
+// ─── Estado local ──────────────────────────────────────
+const state = {
+  pedidos: new Map(),      // numero_pedido → { data, element, timerInterval }
+  soundEnabled: true,
+  adminVisible: false,
+  secretBuffer: '',
+  SECRET: 'hello123',
+  tiempoLimiteMinutos: 30,
+};
+
+// ─── AudioContext para beep ─────────────────────────────
+let audioCtx = null;
+function initAudio() {
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+}
+function playBeep() {
+  if (!state.soundEnabled) return;
+  try {
+    initAudio();
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.frequency.setValueAtTime(880, audioCtx.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(440, audioCtx.currentTime + 0.15);
+    gain.gain.setValueAtTime(0.3, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.4);
+    osc.start(audioCtx.currentTime);
+    osc.stop(audioCtx.currentTime + 0.4);
+  } catch(e) {}
+}
+
+// ─── Reloj en tiempo real ───────────────────────────────
+function updateClock() {
+  const now = new Date();
+  const h = String(now.getHours()).padStart(2, '0');
+  const m = String(now.getMinutes()).padStart(2, '0');
+  const s = String(now.getSeconds()).padStart(2, '0');
+  document.getElementById('clock').textContent = `${h}:${m}:${s}`;
+}
+setInterval(updateClock, 1000);
+updateClock();
+
+// ─── Toast notifications ────────────────────────────────
+function showToast(msg, type = 'info') {
+  const icons = { info: 'ℹ', success: '✓', error: '✗' };
+  const container = document.getElementById('toast-container');
+  const el = document.createElement('div');
+  el.className = `toast ${type}`;
+  el.innerHTML = `<span>${icons[type] || '•'}</span> ${msg}`;
+  container.appendChild(el);
+  setTimeout(() => el.remove(), 3200);
+}
+
+// ─── Ripple visual al nuevo pedido ─────────────────────
+function triggerRipple() {
+  const overlay = document.getElementById('ripple-overlay');
+  const r = document.createElement('div');
+  r.className = 'ripple';
+  overlay.appendChild(r);
+  setTimeout(() => r.remove(), 900);
+}
+
+// ─── Formatear "hace X min" ─────────────────────────────
+function formatAge(timestampMs) {
+  const diff = Math.floor((Date.now() - timestampMs) / 60000);
+  if (diff < 1) return 'Justo ahora';
+  if (diff === 1) return 'Hace 1 min';
+  return `Hace ${diff} min`;
+}
+
+// ─── Actualizar contador ─────────────────────────────────
+function updateOrderCount() {
+  const activos = [...state.pedidos.values()].filter(p => p.data.estado === 'activo');
+  document.getElementById('order-count-badge').textContent = activos.length;
+
+  const emptyState = document.getElementById('empty-state');
+  emptyState.style.display = activos.length === 0 ? 'block' : 'none';
+}
+
+// ─── Barra de progreso por tarjeta ──────────────────────
+function startCardTimer(numero_pedido) {
+  const entry = state.pedidos.get(String(numero_pedido));
+  if (!entry || !entry.element) return;
+
+  const bar = entry.element.querySelector('.card-timer-bar');
+  const ageEl = entry.element.querySelector('.order-age');
+
+  if (entry.timerInterval) clearInterval(entry.timerInterval);
+
+  entry.timerInterval = setInterval(() => {
+    if (!entry.data || entry.data.estado !== 'activo') {
+      clearInterval(entry.timerInterval);
+      return;
+    }
+    const elapsed = Date.now() - entry.data.timestamp;
+    const limit = state.tiempoLimiteMinutos * 60_000;
+    const pct = Math.min(100, (elapsed / limit) * 100);
+
+    if (bar) bar.style.width = `${pct}%`;
+    if (ageEl) ageEl.textContent = formatAge(entry.data.timestamp);
+
+    // Urgencia al 80%
+    if (pct >= 80 && !entry.element.classList.contains('urgent')) {
+      entry.element.classList.add('urgent');
+    }
+  }, 15_000); // actualizar cada 15s para no afectar performance
+}
+
+// ─── Renderizar tarjeta de pedido ───────────────────────
+function renderCard(pedido, isNew = true) {
+  const key = String(pedido.numero_pedido);
+
+  // Si ya existe, no duplicar
+  if (state.pedidos.has(key)) return;
+
+  const card = document.createElement('div');
+  card.className = 'order-card';
+  card.id = `card-${key}`;
+  card.dataset.pedido = key;
+
+  card.innerHTML = `
+    ${isNew ? '<div class="new-badge">NUEVO</div>' : ''}
+    <div class="order-label">Pedido</div>
+    <div class="order-number">${key}</div>
+    <div class="order-time">${pedido.hora}</div>
+    <div class="order-age">${formatAge(pedido.timestamp)}</div>
+    <div class="card-timer-bar" style="width:0%"></div>
+  `;
+
+  document.getElementById('orders-grid').appendChild(card);
+
+  state.pedidos.set(key, {
+    data: pedido,
+    element: card,
+    timerInterval: null,
+  });
+
+  startCardTimer(key);
+  updateOrderCount();
+}
+
+// ─── Eliminar tarjeta con animación ─────────────────────
+function removeCard(numero_pedido, exitClass) {
+  const key = String(numero_pedido);
+  const entry = state.pedidos.get(key);
+  if (!entry) return;
+
+  if (entry.timerInterval) clearInterval(entry.timerInterval);
+
+  const card = entry.element;
+  if (!card) return;
+
+  card.classList.remove('urgent');
+  card.classList.add(exitClass);
+
+  setTimeout(() => {
+    card.remove();
+    state.pedidos.delete(key);
+    updateOrderCount();
+  }, 700);
+}
+
+// ─── Manejar actualización de estado ────────────────────
+function handleEstadoUpdate({ numero_pedido, estado }) {
+  const exitMap = {
+    completado: 'exiting-success',
+    cancelado:  'exiting-cancel',
+    expirado:   'exiting-timeout',
+  };
+
+  const exitClass = exitMap[estado];
+  if (exitClass) {
+    removeCard(numero_pedido, exitClass);
+
+    const msgs = {
+      completado: [`✅ Pedido #${numero_pedido} completado`, 'success'],
+      cancelado:  [`❌ Pedido #${numero_pedido} cancelado`, 'error'],
+      expirado:   [`⏰ Pedido #${numero_pedido} expiró`, 'info'],
+    };
+    if (msgs[estado]) showToast(...msgs[estado]);
+  }
+}
+
+// ─── SOCKET.IO ───────────────────────────────────────────
+const socket = io({ transports: ['websocket', 'polling'] });
+
+socket.on('connect', () => {
+  const dot = document.getElementById('conn-dot');
+  const label = document.getElementById('conn-label');
+  dot.classList.add('online');
+  dot.classList.remove('pulse');
+  label.textContent = 'Conectado';
+  document.getElementById('reconnect-banner').classList.remove('visible');
+  showToast('Conectado al servidor', 'success');
+});
+
+socket.on('disconnect', () => {
+  const dot = document.getElementById('conn-dot');
+  const label = document.getElementById('conn-label');
+  dot.classList.remove('online');
+  dot.classList.add('pulse');
+  label.textContent = 'Desconectado';
+  document.getElementById('reconnect-banner').classList.add('visible');
+});
+
+socket.on('connect_error', () => {
+  document.getElementById('reconnect-banner').classList.add('visible');
+});
+
+// Estado inicial al conectar
+socket.on('estado:inicial', ({ pedidos, stats }) => {
+  // Limpiar pantalla
+  state.pedidos.forEach(entry => {
+    if (entry.timerInterval) clearInterval(entry.timerInterval);
+  });
+  state.pedidos.clear();
+  document.getElementById('orders-grid').innerHTML = '';
+
+  // Renderizar pedidos activos
+  pedidos.forEach(p => renderCard(p, false));
+  updateOrderCount();
+
+  // Actualizar config
+  if (stats && stats.tiempoLimiteMinutos) {
+    state.tiempoLimiteMinutos = stats.tiempoLimiteMinutos;
+    document.getElementById('input-tiempo').value = stats.tiempoLimiteMinutos;
+  }
+});
+
+// Nuevo pedido llegó
+socket.on('pedido:nuevo', (pedido) => {
+  renderCard(pedido, true);
+  playBeep();
+  triggerRipple();
+  showToast(`🍔 Nuevo pedido #${pedido.numero_pedido}`, 'info');
+});
+
+// Pedido actualizado
+socket.on('pedido:actualizado', handleEstadoUpdate);
+
+// Reset masivo
+socket.on('pedidos:reset', () => {
+  state.pedidos.forEach((entry, key) => {
+    removeCard(key, 'exiting-timeout');
+  });
+  showToast('Pedidos reseteados', 'info');
+});
+
+// Config actualizada
+socket.on('config:actualizada', ({ tiempoLimiteMinutos }) => {
+  state.tiempoLimiteMinutos = tiempoLimiteMinutos;
+  document.getElementById('input-tiempo').value = tiempoLimiteMinutos;
+});
+
+// Stats del servidor (para panel admin)
+socket.on('server:stats', ({ clientesConectados }) => {
+  const el = document.getElementById('server-info-text');
+  if (el) el.textContent = `${clientesConectados} cliente(s) conectado(s) · Uptime ${formatUptime()}`;
+});
+
+function formatUptime() {
+  // Solo disponible si lo exponemos, aproximado con performance.now()
+  const s = Math.floor(performance.now() / 1000);
+  const m = Math.floor(s / 60);
+  const h = Math.floor(m / 60);
+  if (h > 0) return `${h}h ${m % 60}m`;
+  if (m > 0) return `${m}m ${s % 60}s`;
+  return `${s}s`;
+}
+
+// ─── MENÚ ADMIN — activación por secreto ────────────────
+document.addEventListener('keydown', (e) => {
+  // Capturar caracteres normales
+  if (e.key.length === 1) {
+    state.secretBuffer += e.key;
+    // Mantener solo los últimos N caracteres
+    if (state.secretBuffer.length > state.SECRET.length + 2) {
+      state.secretBuffer = state.secretBuffer.slice(-state.SECRET.length);
+    }
+    if (state.secretBuffer.includes(state.SECRET)) {
+      state.secretBuffer = '';
+      toggleAdmin();
+    }
+  }
+  if (e.key === 'Escape' && state.adminVisible) {
+    closeAdmin();
+  }
+});
+
+function toggleAdmin() {
+  if (state.adminVisible) {
+    closeAdmin();
+  } else {
+    openAdmin();
+  }
+}
+
+function openAdmin() {
+  state.adminVisible = true;
+  document.getElementById('admin-overlay').classList.add('visible');
+  refreshAdminStats();
+  showToast('Menú admin activado', 'info');
+}
+
+function closeAdmin() {
+  state.adminVisible = false;
+  document.getElementById('admin-overlay').classList.remove('visible');
+}
+
+document.getElementById('admin-close').addEventListener('click', closeAdmin);
+document.getElementById('admin-overlay').addEventListener('click', (e) => {
+  if (e.target === document.getElementById('admin-overlay')) closeAdmin();
+});
+
+// ─── Controles del panel admin ──────────────────────────
+
+// Modo oscuro
+document.getElementById('toggle-dark').addEventListener('change', (e) => {
+  document.body.classList.toggle('dark', e.target.checked);
+  localStorage.setItem('dark-mode', e.target.checked ? '1' : '0');
+});
+
+// Sonido
+document.getElementById('toggle-sound').addEventListener('change', (e) => {
+  state.soundEnabled = e.target.checked;
+  initAudio(); // Pre-inicializar audio context con interacción de usuario
+});
+
+// Cambiar tiempo límite
+document.getElementById('btn-set-tiempo').addEventListener('click', async () => {
+  const val = document.getElementById('input-tiempo').value;
+  try {
+    const res = await fetch('/api/stats/tiempo-limite', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ minutos: parseInt(val, 10) }),
+    });
+    const data = await res.json();
+    if (data.ok) {
+      state.tiempoLimiteMinutos = data.tiempoLimiteMinutos;
+      showToast(`⏱ Tiempo límite: ${data.tiempoLimiteMinutos} min`, 'success');
+    } else {
+      showToast(data.error, 'error');
+    }
+  } catch(e) {
+    showToast('Error de red', 'error');
+  }
+});
+
+// Tamaño de tarjetas
+document.getElementById('select-card-size').addEventListener('change', (e) => {
+  const sizes = { sm: 'var(--card-sm)', md: 'var(--card-md)', lg: 'var(--card-lg)' };
+  document.documentElement.style.setProperty('--card-size', sizes[e.target.value]);
+  localStorage.setItem('card-size', e.target.value);
+});
+
+// Reset pedidos
+document.getElementById('btn-reset').addEventListener('click', async () => {
+  if (!confirm('¿Resetear TODOS los pedidos activos?')) return;
+  try {
+    const res = await fetch('/api/stats/reset', { method: 'POST' });
+    const data = await res.json();
+    showToast(`🔄 ${data.eliminados} pedidos eliminados`, 'info');
+  } catch(e) {
+    showToast('Error al resetear', 'error');
+  }
+});
+
+// Actualizar stats en panel admin
+async function refreshAdminStats() {
+  try {
+    const res = await fetch('/api/stats');
+    const { data } = await res.json();
+    if (!data) return;
+    document.getElementById('stat-recibidos').textContent   = data.totalRecibidos;
+    document.getElementById('stat-completados').textContent = data.totalCompletados;
+    document.getElementById('stat-cancelados').textContent  = data.totalCancelados;
+    document.getElementById('stat-expirados').textContent   = data.totalExpirados;
+    document.getElementById('input-tiempo').value = data.tiempoLimiteMinutos;
+  } catch(e) {}
+}
+
+// Actualizar stats cada 10s cuando el admin está abierto
+setInterval(() => {
+  if (state.adminVisible) refreshAdminStats();
+}, 10_000);
+
+// ─── Restaurar preferencias guardadas ───────────────────
+(function restorePrefs() {
+  if (localStorage.getItem('dark-mode') === '1') {
+    document.body.classList.add('dark');
+    document.getElementById('toggle-dark').checked = true;
+  }
+  const cardSize = localStorage.getItem('card-size');
+  if (cardSize) {
+    document.getElementById('select-card-size').value = cardSize;
+    document.getElementById('select-card-size').dispatchEvent(new Event('change'));
+  }
+})();
+
+// ─── Actualizar age de tarjetas cada minuto ──────────────
+setInterval(() => {
+  state.pedidos.forEach((entry) => {
+    if (!entry.data || entry.data.estado !== 'activo') return;
+    const ageEl = entry.element && entry.element.querySelector('.order-age');
+    if (ageEl) ageEl.textContent = formatAge(entry.data.timestamp);
+  });
+}, 60_000);
+
+</script>
+
+<!-- Toast container (fuera del app div para no afectar layout) -->
+<div id="toast-container"></div>
+
+</body>
+</html>

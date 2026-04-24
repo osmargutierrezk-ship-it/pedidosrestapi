@@ -1,0 +1,26 @@
+version: '3.9'
+
+# Sobreescritura para desarrollo — usar con:
+# docker compose -f docker-compose.yml -f docker-compose.dev.yml up --build
+
+services:
+  restaurant-display:
+    build:
+      context: .
+      target: deps   # Solo instala deps (incluye devDependencies)
+      args:
+        - NODE_ENV=development
+
+    environment:
+      - NODE_ENV=development
+
+    command: npx nodemon server.js
+
+    volumes:
+      # Hot reload: montar código fuente
+      - .:/app
+      - /app/node_modules   # Evitar sobreescribir node_modules del container
+
+    ports:
+      - "3000:3000"
+      - "9229:9229"   # Inspector de Node.js

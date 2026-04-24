@@ -1,0 +1,56 @@
+version: '3.9'
+
+# ─────────────────────────────────────────────────
+# Restaurant Display System — Docker Compose
+# Uso local:  docker compose up --build
+# ─────────────────────────────────────────────────
+
+services:
+  restaurant-display:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: runner
+
+    container_name: restaurant-display
+
+    restart: unless-stopped
+
+    ports:
+      # host:container — cambiar el puerto del host si hay conflicto
+      - "${PORT:-3000}:3000"
+
+    environment:
+      - NODE_ENV=${NODE_ENV:-production}
+      - PORT=3000
+
+    volumes:
+      # Montar carpeta public para el logo (desarrollo)
+      - ./public:/app/public:ro
+
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:3000/api/stats"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 20s
+
+    # Recursos limitados (ajustar según servidor)
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+          cpus: '0.5'
+        reservations:
+          memory: 64M
+
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+# ─────────────────────────────────────────────────
+# Para dev con hot reload, usar:
+#   docker compose -f docker-compose.yml -f docker-compose.dev.yml up
+# ─────────────────────────────────────────────────
